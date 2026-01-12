@@ -1,0 +1,74 @@
+{
+  "sources": {
+    "new_zealand": {
+      "official_site": {
+        "enabled": true,
+        "url": "https://www.immigration.govt.nz/about-us/media-centre/news",
+        "type": "scrape",
+        "selectors": {
+          "article_container": ".news-item",
+          "title": "h3.news-title",
+          "date": ".news-date",
+          "link": "a",
+          "summary": ".news-summary"
+        }
+      },
+      "rss_feeds": [
+        {
+          "enabled": true,
+          "url": "https://news.google.com/rss/search?q=new+zealand+immigration+visa&hl=en-NZ&gl=NZ&ceid=NZ:en",
+          "country": "New Zealand"
+        }
+      ]
+    },
+    "australia": {
+      "official_site": {
+        "enabled": true,
+        "url": "https://www.homeaffairs.gov.au/news-media/current-alerts",
+        "type": "scrape",
+        "selectors": {
+          "article_container": ".views-row",
+          "title": "h3",
+          "date": ".date-display-single",
+          "link": "a",
+          "summary": ".field-name-body"
+        }
+      },
+      "rss_feeds": [
+        {
+          "enabled": true,
+          "url": "https://news.google.com/rss/search?q=australia+immigration+visa&hl=en-AU&gl=AU&ceid=AU:en",
+          "country": "Australia"
+        }
+      ]
+    },
+    "canada": {
+      "official_site": {
+        "enabled": true,
+        "url": "https://www.canada.ca/en/immigration-refugees-citizenship/news.html",
+        "type": "scrape",
+        "selectors": {
+          "article_container": ".news-item",
+          "title": "h3",
+          "date": "time",
+          "link": "a",
+          "summary": "p"
+        }
+      },
+      "rss_feeds": [
+        {
+          "enabled": true,
+          "url": "https://news.google.com/rss/search?q=canada+immigration+visa&hl=en-CA&gl=CA&ceid=CA:en",
+          "country": "Canada"
+        }
+      ]
+    }
+  },
+  "settings": {
+    "max_items_per_country": 5,
+    "cache_duration_hours": 24,
+    "date_format": "%Y-%m-%d",
+    "user_agent": "Mozilla/5.0 (compatible; ImmigrationNewsBot/1.0)",
+    "timeout_seconds": 30
+  }
+}

@@ -1,0 +1,78 @@
+name: Update Immigration News
+
+on:
+  # Run every Monday at 9 AM UTC (weekly)
+  schedule:
+    - cron: '0 9 * * 1'
+  
+  # Allow manual trigger
+  workflow_dispatch:
+  
+  # Run on push to main (for testing)
+  push:
+    branches:
+      - main
+    paths:
+      - 'scripts/**'
+      - 'config/**'
+      - '.github/workflows/**'
+
+jobs:
+  update-immigration-news:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+      
+      - name: Install dependencies
+        run: |
+          pip install -r requirements.txt
+      
+      - name: Fetch immigration updates
+        run: |
+          echo "Fetching latest immigration updates..."
+          python scripts/fetch_immigration_updates.py
+      
+      - name: Generate website content
+        run: |
+          echo "Generating website content..."
+          python scripts/update_website_content.py
+      
+      - name: Deploy to Hostinger
+        env:
+          FTP_HOST: ${{ secrets.FTP_HOST }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          FTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_PORT: ${{ secrets.FTP_PORT || 21 }}
+        run: |
+          echo "Deploying to Hostinger..."
+          python scripts/deploy_to_hostinger.py
+      
+      - name: Upload artifacts (for debugging)
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: immigration-updates
+          path: |
+            data/updates.json
+            output/
+          retention-days: 7
+      
+      - name: Notify on failure
+        if: failure()
+        run: |
+          echo "❌ Workflow failed! Check the logs for details."
+          # Optional: Add notification service (Telegram, email, etc.)
+      
+      - name: Notify on success
+        if: success()
+        run: |
+          echo "✅ Immigration news updated successfully!"
+          # Optional: Add notification service

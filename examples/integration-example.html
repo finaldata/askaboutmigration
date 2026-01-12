@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Immigration News Integration Example</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+        .line-clamp-3 {
+            display: -webkit-box;
+            -webkit-line-clamp: 3;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-blue-600 to-purple-600 text-white py-16">
+        <div class="container mx-auto px-4 text-center">
+            <h1 class="text-4xl md:text-5xl font-bold mb-4">Immigration Updates</h1>
+            <p class="text-xl">Stay informed with the latest news from New Zealand, Australia, and Canada</p>
+        </div>
+    </header>
+
+    <!-- News Section -->
+    <section class="py-16">
+        <div class="container mx-auto px-4">
+            
+            <!-- Filter Buttons -->
+            <div class="flex flex-wrap justify-center gap-4 mb-8">
+                <button onclick="filterCountry('all')" id="filter-all" 
+                        class="px-6 py-2 rounded-full bg-blue-600 text-white font-semibold hover:bg-blue-700 transition">
+                    All Countries
+                </button>
+                <button onclick="filterCountry('New Zealand')" id="filter-new-zealand"
+                        class="px-6 py-2 rounded-full bg-gray-200 text-gray-700 font-semibold hover:bg-gray-300 transition">
+                    New Zealand
+                </button>
+                <button onclick="filterCountry('Australia')" id="filter-australia"
+                        class="px-6 py-2 rounded-full bg-gray-200 text-gray-700 font-semibold hover:bg-gray-300 transition">
+                    Australia
+                </button>
+                <button onclick="filterCountry('Canada')" id="filter-canada"
+                        class="px-6 py-2 rounded-full bg-gray-200 text-gray-700 font-semibold hover:bg-gray-300 transition">
+                    Canada
+                </button>
+            </div>
+
+            <!-- Last Updated -->
+            <div class="text-center mb-8">
+                <p class="text-sm text-gray-600">
+                    Last updated: <span id="last-updated">Loading...</span>
+                </p>
+            </div>
+
+            <!-- News Grid -->
+            <div id="news-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Loading state -->
+                <div class="col-span-full text-center py-12">
+                    <div class="inline-block animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-blue-600"></div>
+                    <p class="mt-4 text-gray-600">Loading latest immigration updates...</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        let allUpdates = [];
+        let currentFilter = 'all';
+
+        // Fetch immigration updates
+        async function loadUpdates() {
+            try {
+                // IMPORTANT: Update this path based on where your files are deployed
+                // If using local testing, you might need to adjust the path
+                const response = await fetch('/api/updates_frontend.json');
+                
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                
+                const data = await response.json();
+                allUpdates = data.updates || [];
+                
+                // Update last updated time
+                if (data.last_updated) {
+                    const date = new Date(data.last_updated);
+                    document.getElementById('last-updated').textContent = 
+                        date.toLocaleDateString('en-US', { 
+                            year: 'numeric', 
+                            month: 'long', 
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        });
+                }
+                
+                renderUpdates();
+                
+            } catch (error) {
+                console.error('Error loading updates:', error);
+                document.getElementById('news-container').innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <p class="text-red-600 mb-4">❌ Unable to load updates at this time</p>
+                        <p class="text-gray-600">Error: ${error.message}</p>
+                        <button onclick="loadUpdates()" 
+                                class="mt-4 px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        // Filter by country
+        function filterCountry(country) {
+            currentFilter = country;
+            
+            // Update button styles
+            document.querySelectorAll('[id^="filter-"]').forEach(btn => {
+                btn.className = 'px-6 py-2 rounded-full bg-gray-200 text-gray-700 font-semibold hover:bg-gray-300 transition';
+            });
+            document.getElementById(`filter-${country.toLowerCase().replace(' ', '-')}`).className = 
+                'px-6 py-2 rounded-full bg-blue-600 text-white font-semibold hover:bg-blue-700 transition';
+            
+            renderUpdates();
+        }
+
+        // Render updates
+        function renderUpdates() {
+            const container = document.getElementById('news-container');
+            
+            // Filter updates
+            const filtered = currentFilter === 'all' 
+                ? allUpdates 
+                : allUpdates.filter(u => u.country === currentFilter);
+            
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <p class="text-gray-600">No updates found for ${currentFilter}</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            // Render cards
+            container.innerHTML = filtered.map(update => `
+                <div class="news-card bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition duration-300" 
+                     data-country="${update.country}">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm font-semibold text-blue-600">${update.country}</span>
+                        <span class="text-sm text-gray-500">${formatDate(update.date)}</span>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 text-gray-800 line-clamp-2">${escapeHtml(update.title)}</h3>
+                    <p class="text-gray-600 text-sm mb-4 line-clamp-3">${escapeHtml(update.summary || 'No summary available')}</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-gray-500">Source: ${escapeHtml(update.source)}</span>
+                        <a href="${escapeHtml(update.url)}" 
+                           target="_blank" 
+                           rel="noopener noreferrer" 
+                           class="text-blue-600 hover:text-blue-800 font-semibold text-sm transition duration-200 inline-flex items-center">
+                            Read More →
+                        </a>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Utility functions
+        function formatDate(dateStr) {
+            try {
+                const date = new Date(dateStr);
+                return date.toLocaleDateString('en-US', { 
+                    month: 'short', 
+                    day: 'numeric', 
+                    year: 'numeric' 
+                });
+            } catch (e) {
+                return dateStr;
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Load updates on page load
+        document.addEventListener('DOMContentLoaded', loadUpdates);
+    </script>
+
+    <!-- Footer -->
+    <footer class="bg-gray-800 text-white py-8 mt-16">
+        <div class="container mx-auto px-4 text-center">
+            <p>&copy; 2026 Ask About Migration. Immigration updates refreshed weekly.</p>
+            <p class="text-sm text-gray-400 mt-2">Automated updates powered by GitHub Actions</p>
+        </div>
+    </footer>
+
+</body>
+</html>
